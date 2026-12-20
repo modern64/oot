@@ -26,4 +26,4 @@ compile_commands.json
 
 # Host tool build (tools/generate.sh)
 build-tools/
-*.generated.toml
+__pycache__/

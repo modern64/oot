@@ -1,0 +1,13 @@
+# Supported ROMs: the N64 cartridge releases (No-Intro names), all in .z64
+# (big-endian) format. One line per ROM, tab-separated:
+#   sha1  xxh3  decomp VERSION  decomp REGION  game id  name
+# The xxh3 is the 64-bit XXH3 hash N64ModernRuntime checks the ROM against;
+# the game id names the stored ROM and saves in the data folder.
+ad69c91157f6705e8ab06c79fe08aad47bb57ba7	9C427099CC30D135	ntsc-1.0	US	oot.n64.us.1.0	The Legend of Zelda: Ocarina of Time (USA)
+d3ecb253776cd847a5aa63d859d8c89a2f37b364	D26310902C4A2D27	ntsc-1.1	US	oot.n64.us.1.1	The Legend of Zelda: Ocarina of Time (USA, Rev 1)
+41b3bdc48d98c48529219919015a1af22f5057c2	62F8EB35C3F7BD56	ntsc-1.2	US	oot.n64.us.1.2	The Legend of Zelda: Ocarina of Time (USA, Rev 2)
+c892bbda3993e66bd0d56a10ecd30b1ee612210f	B75ECCD3D24BB4A4	ntsc-1.0	JP	oot.n64.jp.1.0	Zelda no Densetsu: Toki no Ocarina (Japan)
+dbfc81f655187dc6fefd93fa6798face770d579d	F6EFA94268EBC10B	ntsc-1.1	JP	oot.n64.jp.1.1	Zelda no Densetsu: Toki no Ocarina (Japan, Rev 1)
+fa5f5942b27480d60243c2d52c0e93e26b9e6b86	809DEB6C53F01E3A	ntsc-1.2	JP	oot.n64.jp.1.2	Zelda no Densetsu: Toki no Ocarina (Japan, Rev 2)
+328a1f1beba30ce5e178f031662019eb32c5f3b5	58C364A78E7219AD	pal-1.0	EU	oot.n64.eu.1.0	The Legend of Zelda: Ocarina of Time (Europe)
+cfbb98d392e4a9d39da8285d10cbef3974c2f012	852608AC912F1081	pal-1.1	EU	oot.n64.eu.1.1	The Legend of Zelda: Ocarina of Time (Europe, Rev 1)
