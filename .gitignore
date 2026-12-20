@@ -1,32 +1,25 @@
-# Cache files
-__pycache__/
-.pyc
-.DS_Store
-
-# IDE files
-.vscode/
-.vs/
-.idea/
-.cache/
-compile_commands.json
-
-# Project-specific ignores
-.make_options.mk
-extracted/
-build/
-expected/
-docs/doxygen/
+# ROMs and ROM-derived data are never committed (users bring their own ROM).
 *.z64
 *.n64
 *.v64
+*.rom
+baserom.*
+decomp/extracted/
 
-# Tools
-.venv/
-ctx.c
-tools/*dSYM/
-graphs/
+# Recompiler output (generated from the user's ROM / decomp ELF)
+RecompiledFuncs/
+RecompiledPatches/
+rsp/*.cpp
 
-# Per-user configuration
-# If you want to use your own gitignore rules without modifying this file:
-# - use `git config core.excludesFile path/to/my_gitignore_file`
-# - or edit `.git/info/exclude`
+# Build directories
+build/
+build-*/
+out/
+cmake-build-*/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+compile_commands.json
+.cache/
