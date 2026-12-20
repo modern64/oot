@@ -5,7 +5,7 @@ Each OoT release is a different binary, so addresses differ between versions.
 Instead of keeping a config per version, the parts that depend on addresses are
 worked out from the decomp's ELF (and the microcode it extracts from the ROM):
 
-    tools/version_config.py n64recomp ELF BASE_TOML STATIC_FUNCS_TOML OUT_TOML
+    tools/version_config.py n64recomp ELF BASE_TOML STATIC_FUNCS_TOML OUT_TOML VERSION
         N64Recomp config: BASE_TOML (oot.toml) plus
         - elf_path,
         - the static functions from STATIC_FUNCS_TOML (mdebug_static_funcs.py),
@@ -14,7 +14,10 @@ worked out from the decomp's ELF (and the microcode it extracts from the ROM):
         - a nop for every load into $zero (N64Recomp would emit `0 = ...`),
         - the Bg_Zg anti-piracy check patched to load the value IPL3 would
           have left in RDRAM,
-        - the Overlay_Load hook (src/game/overlays.cpp).
+        - the Overlay_Load hook (src/game/overlays.cpp),
+        - for the European (PAL) releases, VERSION pal-*, hooks that make
+          them use the 60 Hz NTSC video mode and audio frame rate
+          (src/game/pal.cpp).
 
     tools/version_config.py rsp EXTRACTED_DIR OUT_DIR
         RSPRecomp configs for the audio (aspMain) and JPEG (njpgdspMain)
@@ -111,6 +114,27 @@ def function_words(elf, name):
     return vram, [elf.word(section, a) for a in range(vram, vram + size, 4)]
 
 
+def pal_audio_rate_hook(elf):
+    """Where the PAL AudioLoad_Init sets the audio frame rate, and the register
+    holding &gAudioCtx there. It ends (decomp/src/audio/internal/load.c):
+        li    rT, 50                         # REFRESH_RATE_PAL
+        sw    rT, RATE(rB)                   # gAudioCtx.refreshRate
+        jal   AudioThread_InitMesgQueues
+        swc1  fT, RATE-4(rB)                 # gAudioCtx.maxTempoTvTypeFactors
+    Returns the address after the delay slot, rB and RATE."""
+    vram, words = function_words(elf, "AudioLoad_Init")
+    target = elf.symbol("AudioThread_InitMesgQueues")[1]
+    for i in range(2, len(words) - 2):
+        li, sw, jal, swc1 = words[i - 2:i + 2]
+        rt, rb, rate = (li >> 16) & 0x1F, (sw >> 21) & 0x1F, sw & 0xFFFF
+        if li >> 21 == 0x09 << 5 and li & 0xFFFF == 50 \
+                and sw >> 26 == 0x2B and (sw >> 16) & 0x1F == rt \
+                and jal >> 26 == 0x03 and (jal & 0x3FFFFFF) << 2 == target & 0x0FFFFFFF \
+                and swc1 >> 26 == 0x39 and (swc1 >> 21) & 0x1F == rb and swc1 & 0xFFFF == rate - 4:
+            return vram + 4 * (i + 2), rb, rate
+    sys.exit("error: the PAL audio frame rate setup in AudioLoad_Init wasn't found")
+
+
 def n64recomp_skipped_funcs():
     """Functions N64Recomp never recompiles (libultra internals it ignores or
     the runtime reimplements), read from its source. It refuses patches for
@@ -136,7 +160,7 @@ def n64recomp_skipped_funcs():
 LOAD_OPCODES = {0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x37}
 
 
-def n64recomp_config(elf_path, base_toml, static_funcs_toml, out_toml):
+def n64recomp_config(elf_path, base_toml, static_funcs_toml, out_toml, version):
     elf = Elf(elf_path)
     out_dir = os.path.dirname(os.path.abspath(out_toml))
 
@@ -209,6 +233,29 @@ def n64recomp_config(elf_path, base_toml, static_funcs_toml, out_toml):
     patches.append(f"before_vram = 0x{overlay_load:08X}")
     patches.append('text = "void oot_on_overlay_load(uint8_t* rdram, recomp_context* ctx); '
                    'oot_on_overlay_load(rdram, ctx);"')
+    if version.startswith("pal-"):
+        # The PAL releases only support 50 Hz, and the runtime runs at 60:
+        # make them run as the NTSC releases do (src/game/pal.cpp).
+        args = ", ".join(f"0x{elf.symbol(name)[1]:08X}u" for name in
+                         ("gViConfigMode", "gViConfigModeType", "gViConfigYScale", "osViModeNtscLan1"))
+        patches.append("")
+        patches.append("# PAL: use the NTSC video mode whenever the game (re)applies its video")
+        patches.append("# settings (src/game/pal.cpp).")
+        patches.append("[[patches.hook]]")
+        patches.append('func = "ViConfig_UpdateVi"')
+        patches.append(f"before_vram = 0x{elf.symbol('ViConfig_UpdateVi')[1]:08X}")
+        patches.append('text = "void oot_use_ntsc_vi_mode(uint8_t* rdram, uint32_t mode, uint32_t mode_type, '
+                       f'uint32_t y_scale, uint32_t ntsc_mode); oot_use_ntsc_vi_mode(rdram, {args});"')
+        after, rb, rate = pal_audio_rate_hook(elf)
+        patches.append("")
+        patches.append("# PAL: make audio frames 1/60 s, as in the NTSC releases, once AudioLoad_Init")
+        patches.append("# has set them to 1/50 s, before anything uses them (src/game/pal.cpp).")
+        patches.append("[[patches.hook]]")
+        patches.append('func = "AudioLoad_Init"')
+        patches.append(f"before_vram = 0x{after:08X}")
+        patches.append('text = "void oot_use_ntsc_audio_rate(uint8_t* rdram, uint32_t refresh_rate, '
+                       'uint32_t tempo_factor); oot_use_ntsc_audio_rate(rdram, '
+                       f'(uint32_t)(ctx->r{rb} + 0x{rate:X}), (uint32_t)(ctx->r{rb} + 0x{rate - 4:X}));"')
     generated_patches = "\n".join(patches) + "\n"
 
     base = open(base_toml).read()
@@ -286,7 +333,7 @@ def rsp_configs(extracted_dir, out_dir):
 
 
 def main():
-    if len(sys.argv) == 6 and sys.argv[1] == "n64recomp":
+    if len(sys.argv) == 7 and sys.argv[1] == "n64recomp":
         n64recomp_config(*sys.argv[2:])
     elif len(sys.argv) == 4 and sys.argv[1] == "rsp":
         rsp_configs(*sys.argv[2:])

@@ -128,7 +128,7 @@ keep_unchanged() { # <new dir> <previous dir>
 # The full config for this version: oot.toml plus the static functions (only
 # recorded in .mdebug) and everything that depends on addresses.
 python3 tools/mdebug_static_funcs.py "$ELF" > "$TOOLS_BUILD/static_funcs.toml"
-python3 tools/version_config.py n64recomp "$ELF" oot.toml "$TOOLS_BUILD/static_funcs.toml" "$TOOLS_BUILD/oot.toml"
+python3 tools/version_config.py n64recomp "$ELF" oot.toml "$TOOLS_BUILD/static_funcs.toml" "$TOOLS_BUILD/oot.toml" "$VERSION"
 "$TOOLS_BUILD/N64Recomp" "$TOOLS_BUILD/oot.toml"
 
 # Section `..makerom.ent` (the entry point) becomes identifiers like

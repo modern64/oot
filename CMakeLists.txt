@@ -69,6 +69,7 @@ add_executable(oot
     src/main/register_overlays.cpp
     src/game/libultra.cpp
     src/game/overlays.cpp
+    src/game/pal.cpp
     rsp/aspMain.cpp
     rsp/njpgdspMain.cpp
 )
