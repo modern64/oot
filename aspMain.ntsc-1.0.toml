@@ -1,0 +1,22 @@
+# RSPRecomp config for OoT's audio microcode (NTSC 1.0).
+#
+# Reads the microcode text the decomp extracts from your ROM, so run the
+# decomp's `make setup` first (tools/generate.sh does). Paths are relative to
+# this file.
+
+rom_file_path = "decomp/extracted/ntsc-1.0/incbin/aspMainText"
+text_offset = 0x0
+text_size = 0xFB0
+# Unlike SM64's, this microcode's text is laid out from the start of IMEM
+# (its subroutine calls and the command loop at 0x1058 only line up there).
+text_address = 0x04001000
+output_file_path = "rsp/aspMain.cpp"
+output_function_name = "aspMain"
+
+# Command dispatch table (aspMainData, DMEM 0x10). Commands are reached with
+# `jr`, so the recompiler can't find these itself.
+extra_indirect_branch_targets = [
+    0x1F68, 0x1230, 0x114C, 0x1F18, 0x1E2C, 0x14F4, 0x1E9C, 0x1CB0,
+    0x117C, 0x17CC, 0x11E8, 0x1AA4, 0x1B34, 0x1190, 0x1C5C, 0x1220,
+    0x1784, 0x1830, 0x1A20, 0x1884, 0x1A84, 0x1A94, 0x1A48, 0x1BA0,
+]
