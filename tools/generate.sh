@@ -59,9 +59,26 @@ cmake --build "$TOOLS_BUILD" --target N64RecompCLI RSPRecomp -j"$JOBS"
 # --- Recompile ---------------------------------------------------------------
 echo "==> Recompiling game code"
 cd "$ROOT"
-# Start clean so files from an earlier run with different splits don't linger.
-rm -rf RecompiledFuncs
+# Start clean so files from an earlier run with different splits don't linger,
+# but keep the previous output to compare against (see keep_unchanged below).
+PREV="$TOOLS_BUILD/previous"
+rm -rf "$PREV"
+mkdir -p "$PREV/rsp"
+[[ -d RecompiledFuncs ]] && mv RecompiledFuncs "$PREV/RecompiledFuncs"
+cp -p rsp/*.cpp "$PREV/rsp/" 2>/dev/null || true
 mkdir -p RecompiledFuncs rsp
+
+# Gives each regenerated file whose contents didn't change its previous
+# timestamp, so the build only recompiles what actually changed.
+keep_unchanged() { # <new dir> <previous dir>
+    local new old
+    for new in "$1"/*; do
+        old="$2/$(basename "$new")"
+        if [[ -f "$old" ]] && cmp -s "$new" "$old"; then
+            touch -r "$old" "$new"
+        fi
+    done
+}
 
 # Overlays: every executable `..ovl_*` section. The game relocates them to
 # wherever it allocates them, so N64Recomp must treat them as relocatable.
@@ -97,6 +114,10 @@ sed -i -E 's/(section_[0-9]+_[A-Za-z0-9_]*)\.([A-Za-z0-9_]*_(funcs|relocs))/\1_\
 echo "==> Recompiling RSP microcode"
 "$TOOLS_BUILD/RSPRecomp" aspMain.ntsc-1.0.toml
 "$TOOLS_BUILD/RSPRecomp" njpgdspMain.ntsc-1.0.toml
+
+keep_unchanged RecompiledFuncs "$PREV/RecompiledFuncs"
+keep_unchanged rsp "$PREV/rsp"
+rm -rf "$PREV"
 
 echo "==> Done. Now build the port:"
 echo "    cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release"
