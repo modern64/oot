@@ -7,7 +7,9 @@
 rom_file_path = "decomp/extracted/ntsc-1.0/incbin/aspMainText"
 text_offset = 0x0
 text_size = 0xFB0
-text_address = 0x04001080
+# Unlike SM64's, this microcode's text is laid out from the start of IMEM
+# (its subroutine calls and the command loop at 0x1058 only line up there).
+text_address = 0x04001000
 output_file_path = "rsp/aspMain.cpp"
 output_function_name = "aspMain"
 
