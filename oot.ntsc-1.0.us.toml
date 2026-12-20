@@ -1,0 +1,33 @@
+# N64Recomp config for Ocarina of Time (NTSC 1.0, US).
+#
+# Symbols and function boundaries come from the decomp's matching ELF, so
+# build the decomp first (see README). Paths are relative to this file.
+
+[input]
+entrypoint = 0x80000400
+elf_path = "decomp/build/ntsc-1.0/oot-ntsc-1.0.elf"
+output_func_path = "RecompiledFuncs"
+# Group many functions per file to keep compile times down.
+functions_per_output_file = 50
+# Overlays (actors, effects, game states, the pause menu, ...) are relocated
+# by the game to wherever it allocates them. tools/generate.sh lists their
+# ELF sections (`..ovl_*`) in this file, so N64Recomp emits relocatable
+# references for them.
+relocatable_sections_path = "build-tools/overlays.txt"
+# Static functions: IDO leaves them out of the ELF symbol table, so
+# tools/generate.sh reads them from the decomp's .mdebug section
+# (tools/mdebug_static_funcs.py) and adds them here as `manual_funcs`,
+# writing the result to oot.ntsc-1.0.us.generated.toml for N64Recomp.
+
+# Hand-written asm functions whose ELF size runs on into the lookup table
+# that follows them in .text (decomp/src/code/kanji_tex.s,
+# decomp/src/libleo/api/getkadr.s and getaadr.s).
+function_sizes = [
+    { name = "KanjiTex_CodepointToOffset", size = 0x98 },
+    { name = "LeoGetKAdr", size = 0xB8 },
+    { name = "LeoGetAAdr", size = 0x70 },
+]
+
+[patches]
+stubs = []
+ignored = []
