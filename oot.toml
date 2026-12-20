@@ -1,0 +1,53 @@
+# N64Recomp config for Ocarina of Time: the parts shared by every version.
+#
+# Symbols and function boundaries come from the decomp's matching ELF for your
+# ROM's version. tools/generate.sh builds it, then tools/version_config.py
+# writes the full config (build-tools/oot.toml) from this file plus what
+# depends on the version's addresses:
+#   - elf_path,
+#   - the static functions IDO leaves out of the ELF symbol table, read from
+#     its .mdebug section (tools/mdebug_static_funcs.py),
+#   - function_sizes for hand-written asm whose ELF size runs on into the data
+#     after it (KanjiTex_CodepointToOffset, LeoGetKAdr, LeoGetAAdr),
+#   - a nop for each load into $zero (N64Recomp would emit `0 = ...`), from
+#     discarded 64-bit expressions in n64dd code,
+#   - the anti-piracy check in Bg_Zg (the bars in Ganon's Castle), which reads
+#     a word IPL3 leaves at RDRAM 0x2E8 through KSEG1, patched to load the
+#     expected value (the port doesn't run IPL3),
+#   - a hook at the start of Overlay_Load (decomp/src/libu64/load_gc.c), which
+#     loads every overlay the game uses, so the port can register each with
+#     the runtime at its load address (src/game/overlays.cpp).
+#
+# Paths are relative to this file.
+
+[input]
+entrypoint = 0x80000400
+output_func_path = "RecompiledFuncs"
+# Group many functions per file to keep compile times down.
+functions_per_output_file = 50
+# Overlays (actors, effects, game states, the pause menu, ...) are relocated
+# by the game to wherever it allocates them. tools/generate.sh lists their
+# ELF sections (`..ovl_*`) in this file, so N64Recomp emits relocatable
+# references for them.
+relocatable_sections_path = "build-tools/overlays.txt"
+
+[patches]
+stubs = [
+    # CIC-6105 anti-piracy checks (decomp/src/boot/cic6105.c). They read values
+    # IPL3 and an RSP task leave in RDRAM and RSP DMEM through uncached KSEG1
+    # addresses, which the runtime doesn't map, and the results are only shown
+    # on the crash screen. RunBootTask would also send the CIC microcode as an
+    # RSP task of type 4, which is the JPEG task type.
+    "CIC6105_SaveBootMagicValues",
+    "CIC6105_RunBootTask",
+    "CIC6105_FaultClient",
+    # Sets up the 64DD's drive ROM through the PI registers (only used with a
+    # 64DD attached, which the port doesn't support). bootproc ignores its
+    # result.
+    "osDriveRomInit",
+]
+ignored = [
+    # Probes for a 64DD through the PI registers; the game always runs this
+    # check. Replaced in src/game/libultra.cpp: there's never a drive.
+    "LeoDriveExist",
+]

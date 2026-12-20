@@ -16,11 +16,12 @@ endif()
 
 if (NOT EXISTS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/recomp_overlays.inl OR
     NOT EXISTS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/oot_symbols.h OR
+    NOT EXISTS ${CMAKE_SOURCE_DIR}/RecompiledFuncs/oot_version.h OR
     NOT EXISTS ${CMAKE_SOURCE_DIR}/rsp/aspMain.cpp OR
     NOT EXISTS ${CMAKE_SOURCE_DIR}/rsp/njpgdspMain.cpp)
     message(FATAL_ERROR
         "Recompiled code not found. Generate it from your ROM first:\n"
-        "    tools/generate.sh path/to/oot.ntsc-1.0.us.z64")
+        "    tools/generate.sh path/to/oot.z64")
 endif()
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
@@ -68,6 +69,7 @@ add_executable(oot
     src/main/register_overlays.cpp
     src/game/libultra.cpp
     src/game/overlays.cpp
+    src/game/pal.cpp
     rsp/aspMain.cpp
     rsp/njpgdspMain.cpp
 )
